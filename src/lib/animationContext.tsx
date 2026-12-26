@@ -1,47 +1,47 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { usePerformanceMode } from "@/lib/performanceMode";
-import { usePrefersReducedMotion } from "@/hooks/useAnimationUtils";
-
-type AnimationChoice = "on" | "off" | null;
+import { getPerformanceMode } from "@/lib/performanceMode";
 
 interface AnimationContextType {
-  choice: AnimationChoice;
-  setChoice: (v: AnimationChoice) => void;
-  performanceMode: boolean;
-  prefersReducedMotion: boolean;
+  /** null until the saved choice or device default has been read. */
+  enabled: boolean | null;
+  toggle: () => void;
 }
 
+const STORAGE_KEY = "nk-animation";
 const AnimationContext = createContext<AnimationContextType | null>(null);
 
 export function AnimationProvider({ children }: { children: ReactNode }) {
-  const [choice, setChoice] = useState<AnimationChoice>(null);
-  const performanceMode = usePerformanceMode();
-  const prefersReducedMotion = usePrefersReducedMotion();
+  const [enabled, setEnabled] = useState<boolean | null>(null);
 
-  // Read saved choice and media preference after first render (no hydration mismatch).
+  // Runs after hydration. A saved choice wins; otherwise the device decides the default.
   useEffect(() => {
+    let saved: string | null = null;
     try {
-      const saved = localStorage.getItem("nk-animation");
-      if (saved === "on" || saved === "off") setChoice(saved);
+      saved = localStorage.getItem(STORAGE_KEY);
     } catch {
-      // storage errors are safe to ignore
+      // storage can be blocked; fall back to the device default
     }
+    if (saved === "on" || saved === "off") {
+      setEnabled(saved === "on");
+      return;
+    }
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setEnabled(!reducedMotion && !getPerformanceMode());
   }, []);
 
-  // Persist only explicit on/off choices; null means "no saved choice".
-  useEffect(() => {
-    if (choice === null) return;
+  // Only an explicit click is saved, so the device default is never frozen in storage.
+  const toggle = () => {
+    const next = !enabled;
+    setEnabled(next);
     try {
-      localStorage.setItem("nk-animation", choice);
+      localStorage.setItem(STORAGE_KEY, next ? "on" : "off");
     } catch {
-      // storage errors are safe to ignore
+      // the choice still applies for this visit
     }
-  }, [choice]);
+  };
 
   return (
-    <AnimationContext.Provider value={{ choice, setChoice, performanceMode, prefersReducedMotion }}>
-      {children}
-    </AnimationContext.Provider>
+    <AnimationContext.Provider value={{ enabled, toggle }}>{children}</AnimationContext.Provider>
   );
 }
 

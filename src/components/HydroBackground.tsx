@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useAnimation } from "@/lib/animationContext";
-import { usePrefersReducedMotion } from "@/hooks/useAnimationUtils";
 
 type Particle = {
   x: number;
@@ -28,39 +27,19 @@ const HydroBackground = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const timeRef = useRef(0);
-  const { choice, performanceMode, prefersReducedMotion } = useAnimation();
+  const { enabled } = useAnimation();
+  // Kept in a ref so that On/Off resumes the same scene instead of building a new one.
+  const sceneRef = useRef<{ mobile: boolean; particles: Particle[]; orbs: FloatingOrb[] } | null>(
+    null,
+  );
+  // Matches the server render (<html class="dark">); the effect below corrects it.
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [isMobile, setIsMobile] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  // Stable refs for animation state (persist across StrictMode re-mounts)
-  const particlesRef = useRef<Particle[]>([]);
-  const orbsRef = useRef<FloatingOrb[]>([]);
-  const canvasSizeRef = useRef({ width: 0, height: 0 });
-  const isAnimatingRef = useRef(false);
-
-  const reduced = prefersReducedMotion;
-  // Full animation: user chose On, or no saved choice and no reduced motion.
-  // Calm animation: no saved choice and reduced motion.
-  // Static: performance mode, or user chose Off (single frame, no raf).
-  const fullAnimation = !performanceMode && (choice === "on" || (choice === null && !reduced));
-  const calmAnimation = !performanceMode && reduced && choice === null;
-  const animated = fullAnimation || calmAnimation;
-  const userOff = choice === "off";
-
-  // Recreate particles when motion preference or screen size category changes
-  useEffect(() => {
-    particlesRef.current = [];
-    orbsRef.current = [];
-  }, [reduced, isMobile, choice]);
 
   useEffect(() => {
-    setMounted(true);
-    setIsMobile(window.innerWidth < 768);
-    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
-
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
+    handleResize();
 
     const updateTheme = () => {
       setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
@@ -79,16 +58,9 @@ const HydroBackground = () => {
     };
   }, []);
 
-  // Single animation effect with stable refs - only re-runs when animated/theme actually change
   useEffect(() => {
-    if (theme !== "dark") {
-      isAnimatingRef.current = false;
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      return;
-    }
+    // enabled is null until the saved choice or device default has been read.
+    if (enabled === null || theme !== "dark") return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -96,45 +68,45 @@ const HydroBackground = () => {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const resizeCanvas = () => {
+    // Setting width/height wipes a canvas, so only do it when the size really changed.
+    // That is what lets "Off" keep the last animated frame on screen.
+    const fitCanvas = () => {
+      if (canvas.width === window.innerWidth && canvas.height === window.innerHeight) return false;
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
-      canvasSizeRef.current = { width: canvas.width, height: canvas.height };
-      // Redraw the static frame after a resize when animation is off.
-      if (userOff) {
-        isAnimatingRef.current = true;
-        draw();
-      }
+      return true;
     };
 
-    // Initialize particles/orbs only once (or when canvas size changes significantly)
-    const initParticles = () => {
-      const { width, height } = canvasSizeRef.current;
-      const particleCount = calmAnimation ? (isMobile ? 15 : 25) : isMobile ? 50 : 90;
-      const orbCount = calmAnimation ? (isMobile ? 4 : 8) : isMobile ? 12 : 24;
+    const resized = fitCanvas();
+    const isNewScene = sceneRef.current?.mobile !== isMobile;
+    if (isNewScene) sceneRef.current = { mobile: isMobile, particles: [], orbs: [] };
+    const { particles, orbs: floatingOrbs } = sceneRef.current!;
 
-      particlesRef.current = [];
+    if (isNewScene) {
+      const particleCount = isMobile ? 50 : 90;
+      const orbCount = isMobile ? 12 : 24;
+
       for (let i = 0; i < particleCount; i++) {
         const angle = Math.random() * Math.PI * 2;
         const speed = Math.random() * 0.8 + 0.5;
-        particlesRef.current.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
           r: Math.random() * 3 + 0.5,
           dx: Math.cos(angle) * speed,
           dy: Math.sin(angle) * speed,
-          baseX: Math.random() * width,
-          baseY: Math.random() * height,
+          baseX: Math.random() * canvas.width,
+          baseY: Math.random() * canvas.height,
           life: Math.random(),
           maxLife: Math.random() * 0.5 + 0.5,
         });
       }
 
-      orbsRef.current = [];
+      // ✨ Optimized orbs (50% reduction for better performance)
       for (let i = 0; i < orbCount; i++) {
-        orbsRef.current.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
+        floatingOrbs.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
           r: Math.random() * 8 + 4,
           dx: (Math.random() - 0.5) * 0.2,
           dy: (Math.random() - 0.5) * 0.2,
@@ -142,11 +114,6 @@ const HydroBackground = () => {
           color: Math.random() > 0.5 ? [0, 255, 255] : [0, 150, 255],
         });
       }
-    };
-
-    resizeCanvas();
-    if (particlesRef.current.length === 0) {
-      initParticles();
     }
 
     const drawGradientCircle = (
@@ -169,7 +136,6 @@ const HydroBackground = () => {
     };
 
     const drawWaveLines = (time: number) => {
-      const { width, height } = canvasSizeRef.current;
       for (let i = 0; i < 5; i++) {
         ctx.strokeStyle = `rgba(0,200,255,${0.1 - i * 0.02})`;
         ctx.lineWidth = 2;
@@ -178,8 +144,9 @@ const HydroBackground = () => {
         const amplitude = 30 + i * 5;
         const frequency = 0.01 - i * 0.002;
 
-        for (let x = 0; x < width; x += 10) {
-          const y = height * 0.3 + Math.sin(x * frequency + time * 0.02) * amplitude + i * 40;
+        for (let x = 0; x < canvas.width; x += 10) {
+          const y =
+            canvas.height * 0.3 + Math.sin(x * frequency + time * 0.02) * amplitude + i * 40;
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
@@ -188,73 +155,45 @@ const HydroBackground = () => {
       }
     };
 
-    function draw() {
-      if (!isAnimatingRef.current) return;
-
-      const { width, height } = canvasSizeRef.current;
-
-      ctx.clearRect(0, 0, width, height);
-
-      const bgGradient = ctx.createLinearGradient(0, 0, 0, height);
+    const drawFrame = () => {
+      const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
       bgGradient.addColorStop(0, "rgba(5, 15, 30, 0)");
-      bgGradient.addColorStop(1, "rgba(2, 8, 20, 0.4)");
+      bgGradient.addColorStop(1, "rgba(2, 8, 20, 0.3)");
       ctx.fillStyle = bgGradient;
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      if (!animated) {
-        // User chose Off: draw one static frame, then stop requestAnimationFrame.
-        // Performance mode keeps current behaviour (no canvas drawing).
-        if (userOff) {
-          orbsRef.current.forEach((orb) => {
-            drawGradientCircle(orb.x, orb.y, orb.r * 2, orb.color, orb.opacity * 0.5);
-            drawGradientCircle(orb.x, orb.y, orb.r, orb.color, orb.opacity);
-          });
-          isAnimatingRef.current = false;
-          if (rafRef.current) {
-            cancelAnimationFrame(rafRef.current);
-            rafRef.current = null;
-          }
-        }
-        return;
+      timeRef.current += 1;
+
+      // Skip wave lines every other frame for performance
+      if (timeRef.current % 2 === 0) {
+        drawWaveLines(timeRef.current);
       }
 
-      timeRef.current += calmAnimation ? 0.15 : 1;
+      floatingOrbs.forEach((orb) => {
+        orb.x += orb.dx;
+        orb.y += orb.dy;
+        orb.opacity += Math.sin(timeRef.current * 0.01) * 0.1;
+        orb.opacity = Math.max(0.1, Math.min(0.6, orb.opacity));
 
-      if (!calmAnimation) drawWaveLines(timeRef.current);
-
-      orbsRef.current.forEach((orb) => {
-        orb.x += orb.dx * (calmAnimation ? 0.15 : 1);
-        orb.y += orb.dy * (calmAnimation ? 0.15 : 1);
-        if (!calmAnimation) {
-          orb.opacity += Math.sin(timeRef.current * 0.01) * 0.1;
-          orb.opacity = Math.max(0.1, Math.min(0.6, orb.opacity));
-        }
-
-        if (orb.x > width + 50) orb.x = -50;
-        if (orb.x < -50) orb.x = width + 50;
-        if (orb.y > height + 50) orb.y = -50;
-        if (orb.y < -50) orb.y = height + 50;
+        if (orb.x > canvas.width + 50) orb.x = -50;
+        if (orb.x < -50) orb.x = canvas.width + 50;
+        if (orb.y > canvas.height + 50) orb.y = -50;
+        if (orb.y < -50) orb.y = canvas.height + 50;
 
         drawGradientCircle(orb.x, orb.y, orb.r * 2, orb.color, orb.opacity * 0.5);
         drawGradientCircle(orb.x, orb.y, orb.r, orb.color, orb.opacity);
       });
 
-      particlesRef.current.forEach((p) => {
-        p.x +=
-          p.dx * (calmAnimation ? 0.15 : 1) +
-          Math.sin(timeRef.current * 0.01 + p.baseX) * 0.2 * (calmAnimation ? 0.15 : 1);
-        p.y +=
-          p.dy * (calmAnimation ? 0.15 : 1) +
-          Math.cos(timeRef.current * 0.01 + p.baseY) * 0.2 * (calmAnimation ? 0.15 : 1);
+      particles.forEach((p) => {
+        p.x += p.dx + Math.sin(timeRef.current * 0.01 + p.baseX) * 0.2;
+        p.y += p.dy + Math.cos(timeRef.current * 0.01 + p.baseY) * 0.2;
 
-        if (p.x > width) p.x = 0;
-        if (p.x < 0) p.x = width;
-        if (p.y > height) p.y = 0;
-        if (p.y < 0) p.y = height;
+        if (p.x > canvas.width) p.x = 0;
+        if (p.x < 0) p.x = canvas.width;
+        if (p.y > canvas.height) p.y = 0;
+        if (p.y < 0) p.y = canvas.height;
 
-        const pulse = calmAnimation
-          ? 1
-          : Math.sin(timeRef.current * 0.02 + p.life * Math.PI * 2) * 0.5 + 0.5;
+        const pulse = Math.sin(timeRef.current * 0.02 + p.life * Math.PI * 2) * 0.5 + 0.5;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
 
@@ -269,8 +208,8 @@ const HydroBackground = () => {
         ctx.stroke();
       });
 
-      if (!isMobile && !calmAnimation) {
-        const particles = particlesRef.current;
+      // Skip particle linking (expensive) - only draw on desktop devices
+      if (!isMobile && timeRef.current % 3 === 0) {
         for (let i = 0; i < particles.length; i++) {
           for (let j = i + 1; j < particles.length; j++) {
             const dx = particles[i].x - particles[j].x;
@@ -288,51 +227,32 @@ const HydroBackground = () => {
           }
         }
       }
+    };
 
-      rafRef.current = requestAnimationFrame(draw);
-    }
+    const animate = () => {
+      drawFrame();
+      rafRef.current = requestAnimationFrame(animate);
+    };
 
-    isAnimatingRef.current = true;
-    window.addEventListener("resize", resizeCanvas);
+    // The glow and trails build up over many frames, so a still picture needs a short warm-up.
+    const drawStill = () => {
+      for (let i = 0; i < 60; i++) drawFrame();
+    };
 
-    draw();
+    const handleCanvasResize = () => {
+      if (fitCanvas() && !enabled) drawStill();
+    };
+
+    window.addEventListener("resize", handleCanvasResize);
+    if (enabled) animate();
+    else if (resized || isNewScene) drawStill();
 
     return () => {
-      isAnimatingRef.current = false;
-      window.removeEventListener("resize", resizeCanvas);
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
+      window.removeEventListener("resize", handleCanvasResize);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     };
-  }, [animated, calmAnimation, theme, isMobile, choice, userOff]);
-
-  if (!mounted) {
-    return (
-      <>
-        <div
-          className="hydro-bg-overlay"
-          style={{
-            position: "fixed",
-            inset: 0,
-            background:
-              "linear-gradient(135deg, rgba(2,12,27,0.75) 0%, rgba(0,50,100,0.6) 50%, rgba(2,12,27,0.75) 100%)",
-            zIndex: -1,
-          }}
-        />
-        <div
-          className="hydro-bg-radial"
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "radial-gradient(circle at 30% 50%, rgba(0,100,150,0.1), transparent 50%)",
-            zIndex: -1,
-            pointerEvents: "none",
-          }}
-        />
-      </>
-    );
-  }
+  }, [enabled, isMobile, theme]);
 
   if (theme !== "dark") {
     return (
@@ -354,6 +274,20 @@ const HydroBackground = () => {
 
   return (
     <>
+      {/* 🌊 REAL IMAGE BACKGROUND */}
+      {/* <div
+        className="hydro-bg-image"
+        style={{
+          position: "fixed",
+          inset: 0,
+          backgroundImage: "url('/background.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          zIndex: -2,
+        }}
+      /> */}
+
+      {/* 🌫️ PREMIUM GRADIENT OVERLAY */}
       <div
         className="hydro-bg-overlay"
         style={{
@@ -364,6 +298,8 @@ const HydroBackground = () => {
           zIndex: -1,
         }}
       />
+
+      {/* 🌊 ANIMATED ELEMENTS LAYER */}
       <div
         className="hydro-bg-radial"
         style={{
@@ -374,7 +310,10 @@ const HydroBackground = () => {
           pointerEvents: "none",
         }}
       />
+
+      {/* ✨ ENHANCED PARTICLE ANIMATION */}
       <canvas
+        aria-hidden="true"
         className="hydro-bg-canvas"
         ref={canvasRef}
         style={{

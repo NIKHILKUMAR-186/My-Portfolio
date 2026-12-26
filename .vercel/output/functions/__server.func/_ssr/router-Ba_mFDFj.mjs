@@ -64,33 +64,41 @@ const usePerformanceMode = () => {
   }, []);
   return performanceMode;
 };
-const usePrefersReducedMotion = () => {
-  const [reduced, setReduced] = reactExports.useState(false);
-  reactExports.useEffect(() => {
-    if (typeof window === "undefined" || !("matchMedia" in window)) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(!!mq.matches);
-    update();
-    if (mq.addEventListener) mq.addEventListener("change", update);
-    else mq.addListener(update);
-    return () => {
-      if (mq.removeEventListener) mq.removeEventListener("change", update);
-      else mq.removeListener(update);
-    };
-  }, []);
-  return reduced;
-};
 const AnimationContext = reactExports.createContext(null);
+const getAnimationMode = (choice, prefersReducedMotion, performanceMode) => {
+  if (performanceMode) return "performance";
+  if (choice === "off") return "off";
+  if (choice === "on") return "full";
+  return prefersReducedMotion ? "calm" : "full";
+};
 function AnimationProvider({ children }) {
   const [choice, setChoice] = reactExports.useState(null);
+  const [prefersReducedMotion, setPrefersReducedMotion] = reactExports.useState(false);
+  const [ready, setReady] = reactExports.useState(false);
   const performanceMode = usePerformanceMode();
-  const prefersReducedMotion = usePrefersReducedMotion();
   reactExports.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => setPrefersReducedMotion(mediaQuery.matches);
+    updateMotion();
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener("change", updateMotion);
+    } else {
+      mediaQuery.addListener(updateMotion);
+    }
     try {
       const saved = localStorage.getItem("nk-animation");
       if (saved === "on" || saved === "off") setChoice(saved);
     } catch {
     }
+    setReady(true);
+    return () => {
+      if (mediaQuery.removeEventListener) {
+        mediaQuery.removeEventListener("change", updateMotion);
+      } else {
+        mediaQuery.removeListener(updateMotion);
+      }
+    };
   }, []);
   reactExports.useEffect(() => {
     if (choice === null) return;
@@ -99,7 +107,13 @@ function AnimationProvider({ children }) {
     } catch {
     }
   }, [choice]);
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(AnimationContext.Provider, { value: { choice, setChoice, performanceMode, prefersReducedMotion }, children });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    AnimationContext.Provider,
+    {
+      value: { choice, setChoice, performanceMode, prefersReducedMotion, ready },
+      children
+    }
+  );
 }
 function useAnimation() {
   const ctx = reactExports.useContext(AnimationContext);
@@ -108,252 +122,257 @@ function useAnimation() {
   }
   return ctx;
 }
+const FULL_PARTICLES = { desktop: 90, mobile: 50 };
+const FULL_ORBS = { desktop: 24, mobile: 12 };
+const CALM_PARTICLES = { desktop: 90, mobile: 25 };
+const CALM_ORBS = { desktop: 8, mobile: 4 };
 const HydroBackground = () => {
   const canvasRef = reactExports.useRef(null);
   const rafRef = reactExports.useRef(null);
   const timeRef = reactExports.useRef(0);
-  const { choice, performanceMode, prefersReducedMotion } = useAnimation();
-  const [theme, setTheme] = reactExports.useState("dark");
-  const [isMobile, setIsMobile] = reactExports.useState(false);
-  const [mounted, setMounted] = reactExports.useState(false);
   const particlesRef = reactExports.useRef([]);
   const orbsRef = reactExports.useRef([]);
-  const canvasSizeRef = reactExports.useRef({ width: 0, height: 0 });
-  const isAnimatingRef = reactExports.useRef(false);
-  const reduced = prefersReducedMotion;
-  const fullAnimation = !performanceMode && (choice === "on" || choice === null && !reduced);
-  const calmAnimation = !performanceMode && reduced && choice === null;
-  const animated = fullAnimation || calmAnimation;
-  const userOff = choice === "off";
+  const layoutKeyRef = reactExports.useRef(null);
+  const { choice, performanceMode, prefersReducedMotion, ready } = useAnimation();
+  const mode = getAnimationMode(choice, prefersReducedMotion, performanceMode);
+  const [theme, setTheme] = reactExports.useState("dark");
+  const [isMobile, setIsMobile] = reactExports.useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.innerWidth < 768;
+  });
   reactExports.useEffect(() => {
-    particlesRef.current = [];
-    orbsRef.current = [];
-  }, [reduced, isMobile, choice]);
-  reactExports.useEffect(() => {
-    setMounted(true);
-    setIsMobile(window.innerWidth < 768);
-    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
+    const root = document.documentElement;
     const updateTheme = () => {
-      setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+      setTheme(root.classList.contains("dark") ? "dark" : "light");
     };
-    const observer = new MutationObserver(() => updateTheme());
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"]
-    });
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
     updateTheme();
+    handleResize();
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("resize", handleResize);
     return () => {
-      window.removeEventListener("resize", handleResize);
       observer.disconnect();
+      window.removeEventListener("resize", handleResize);
     };
   }, []);
   reactExports.useEffect(() => {
-    if (theme !== "dark") {
-      isAnimatingRef.current = false;
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      return;
-    }
+    if (!ready) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    const layoutKey = `${mode}-${prefersReducedMotion ? "reduced" : "full"}-${isMobile ? "mobile" : "desktop"}`;
+    if (layoutKeyRef.current !== layoutKey) {
+      particlesRef.current = [];
+      orbsRef.current = [];
+      layoutKeyRef.current = layoutKey;
+    }
     const resizeCanvas = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
-      canvasSizeRef.current = { width: canvas.width, height: canvas.height };
-      if (userOff) {
-        isAnimatingRef.current = true;
-        draw();
-      }
     };
-    const initParticles = () => {
-      const { width, height } = canvasSizeRef.current;
-      const particleCount = calmAnimation ? isMobile ? 15 : 25 : isMobile ? 50 : 90;
-      const orbCount = calmAnimation ? isMobile ? 4 : 8 : isMobile ? 12 : 24;
-      particlesRef.current = [];
-      for (let i = 0; i < particleCount; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = Math.random() * 0.8 + 0.5;
-        particlesRef.current.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          r: Math.random() * 3 + 0.5,
-          dx: Math.cos(angle) * speed,
-          dy: Math.sin(angle) * speed,
-          baseX: Math.random() * width,
-          baseY: Math.random() * height,
-          life: Math.random(),
-          maxLife: Math.random() * 0.5 + 0.5
-        });
-      }
-      orbsRef.current = [];
-      for (let i = 0; i < orbCount; i++) {
-        orbsRef.current.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          r: Math.random() * 8 + 4,
-          dx: (Math.random() - 0.5) * 0.2,
-          dy: (Math.random() - 0.5) * 0.2,
-          opacity: Math.random() * 0.4 + 0.2,
-          color: Math.random() > 0.5 ? [0, 255, 255] : [0, 150, 255]
-        });
-      }
-    };
-    resizeCanvas();
-    if (particlesRef.current.length === 0) {
-      initParticles();
-    }
     const drawGradientCircle = (x, y, r, color, opacity) => {
       const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const [r_, g_, b_] = color;
-      gradient.addColorStop(0, `rgba(${r_},${g_},${b_},${opacity * 0.8})`);
-      gradient.addColorStop(0.5, `rgba(${r_},${g_},${b_},${opacity * 0.3})`);
-      gradient.addColorStop(1, `rgba(${r_},${g_},${b_},0)`);
+      const [red, green, blue] = color;
+      gradient.addColorStop(0, `rgba(${red},${green},${blue},${opacity * 0.8})`);
+      gradient.addColorStop(0.5, `rgba(${red},${green},${blue},${opacity * 0.3})`);
+      gradient.addColorStop(1, `rgba(${red},${green},${blue},0)`);
       ctx.fillStyle = gradient;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     };
+    const drawBackground = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      bgGradient.addColorStop(0, "rgba(5, 15, 30, 0)");
+      bgGradient.addColorStop(1, "rgba(2, 8, 20, 0.3)");
+      ctx.fillStyle = bgGradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    };
+    const drawParticle = (particle, opacity) => {
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.r, 0, Math.PI * 2);
+      const particleGradient = ctx.createRadialGradient(
+        particle.x,
+        particle.y,
+        0,
+        particle.x,
+        particle.y,
+        particle.r * 2
+      );
+      particleGradient.addColorStop(0, `rgba(100,200,255,${0.6 * opacity})`);
+      particleGradient.addColorStop(1, `rgba(0,150,255,${0.2 * opacity})`);
+      ctx.fillStyle = particleGradient;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(0,255,255,${0.3 * opacity})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    };
+    const drawOrb = (orb) => {
+      drawGradientCircle(orb.x, orb.y, orb.r * 2, orb.color, orb.opacity * 0.5);
+      drawGradientCircle(orb.x, orb.y, orb.r, orb.color, orb.opacity);
+    };
     const drawWaveLines = (time) => {
-      const { width, height } = canvasSizeRef.current;
       for (let i = 0; i < 5; i++) {
         ctx.strokeStyle = `rgba(0,200,255,${0.1 - i * 0.02})`;
         ctx.lineWidth = 2;
         ctx.beginPath();
         const amplitude = 30 + i * 5;
         const frequency = 0.01 - i * 2e-3;
-        for (let x = 0; x < width; x += 10) {
-          const y = height * 0.3 + Math.sin(x * frequency + time * 0.02) * amplitude + i * 40;
+        for (let x = 0; x < canvas.width; x += 10) {
+          const y = canvas.height * 0.3 + Math.sin(x * frequency + time * 0.02) * amplitude + i * 40;
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
       }
     };
-    const draw = () => {
-      if (!isAnimatingRef.current) return;
-      const { width, height } = canvasSizeRef.current;
-      ctx.clearRect(0, 0, width, height);
-      const bgGradient = ctx.createLinearGradient(0, 0, 0, height);
-      bgGradient.addColorStop(0, "rgba(5, 15, 30, 0)");
-      bgGradient.addColorStop(1, "rgba(2, 8, 20, 0.4)");
-      ctx.fillStyle = bgGradient;
-      ctx.fillRect(0, 0, width, height);
-      if (!animated) {
-        if (userOff) {
-          orbsRef.current.forEach((orb) => {
-            drawGradientCircle(orb.x, orb.y, orb.r * 2, orb.color, orb.opacity * 0.5);
-            drawGradientCircle(orb.x, orb.y, orb.r, orb.color, orb.opacity);
-          });
-          isAnimatingRef.current = false;
-          if (rafRef.current) {
-            cancelAnimationFrame(rafRef.current);
-            rafRef.current = null;
+    const drawLinks = () => {
+      for (let i = 0; i < particlesRef.current.length; i++) {
+        for (let j = i + 1; j < particlesRef.current.length; j++) {
+          const dx = particlesRef.current[i].x - particlesRef.current[j].x;
+          const dy = particlesRef.current[i].y - particlesRef.current[j].y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          if (distance < 150) {
+            ctx.strokeStyle = `rgba(0,200,255,${0.1 * (1 - distance / 150)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(particlesRef.current[i].x, particlesRef.current[i].y);
+            ctx.lineTo(particlesRef.current[j].x, particlesRef.current[j].y);
+            ctx.stroke();
           }
         }
+      }
+    };
+    const createParticle = () => {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 0.8 + 0.5;
+      return {
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 3 + 0.5,
+        dx: Math.cos(angle) * speed,
+        dy: Math.sin(angle) * speed,
+        baseX: Math.random() * canvas.width,
+        baseY: Math.random() * canvas.height,
+        life: Math.random(),
+        maxLife: Math.random() * 0.5 + 0.5
+      };
+    };
+    const createOrb = () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 8 + 4,
+      dx: (Math.random() - 0.5) * 0.2,
+      dy: (Math.random() - 0.5) * 0.2,
+      opacity: Math.random() * 0.4 + 0.2,
+      color: Math.random() > 0.5 ? [0, 255, 255] : [0, 150, 255]
+    });
+    const ensureParticles = () => {
+      if (particlesRef.current.length === 0) {
+        const counts = mode === "calm" ? CALM_PARTICLES : FULL_PARTICLES;
+        const particleCount = isMobile ? counts.mobile : counts.desktop;
+        for (let i = 0; i < particleCount; i++) {
+          particlesRef.current.push(createParticle());
+        }
+      }
+      if (orbsRef.current.length === 0) {
+        const counts = mode === "calm" ? CALM_ORBS : FULL_ORBS;
+        const orbCount = isMobile ? counts.mobile : counts.desktop;
+        for (let i = 0; i < orbCount; i++) {
+          orbsRef.current.push(createOrb());
+        }
+      }
+    };
+    const drawStatic = () => {
+      drawBackground();
+      if (mode === "performance") return;
+      ensureParticles();
+      particlesRef.current.forEach((particle) => drawParticle(particle, 1));
+      orbsRef.current.forEach((orb) => drawOrb(orb));
+    };
+    const drawCalm = (time, speed) => {
+      orbsRef.current.forEach((orb) => {
+        orb.x += orb.dx * speed;
+        orb.y += orb.dy * speed;
+        if (orb.x > canvas.width + 50) orb.x = -50;
+        if (orb.x < -50) orb.x = canvas.width + 50;
+        if (orb.y > canvas.height + 50) orb.y = -50;
+        if (orb.y < -50) orb.y = canvas.height + 50;
+        drawOrb(orb);
+      });
+      particlesRef.current.forEach((particle) => {
+        particle.x += particle.dx * speed + Math.sin(time * 0.01 + particle.baseX) * 0.2 * speed;
+        particle.y += particle.dy * speed + Math.cos(time * 0.01 + particle.baseY) * 0.2 * speed;
+        if (particle.x > canvas.width) particle.x = 0;
+        if (particle.x < 0) particle.x = canvas.width;
+        if (particle.y > canvas.height) particle.y = 0;
+        if (particle.y < 0) particle.y = canvas.height;
+        drawParticle(particle, 1);
+      });
+    };
+    const drawFull = (time) => {
+      if (time % 2 === 0) drawWaveLines(time);
+      orbsRef.current.forEach((orb) => {
+        orb.x += orb.dx;
+        orb.y += orb.dy;
+        orb.opacity += Math.sin(time * 0.01) * 0.1;
+        orb.opacity = Math.max(0.1, Math.min(0.6, orb.opacity));
+        if (orb.x > canvas.width + 50) orb.x = -50;
+        if (orb.x < -50) orb.x = canvas.width + 50;
+        if (orb.y > canvas.height + 50) orb.y = -50;
+        if (orb.y < -50) orb.y = canvas.height + 50;
+        drawOrb(orb);
+      });
+      particlesRef.current.forEach((particle) => {
+        particle.x += particle.dx + Math.sin(time * 0.01 + particle.baseX) * 0.2;
+        particle.y += particle.dy + Math.cos(time * 0.01 + particle.baseY) * 0.2;
+        if (particle.x > canvas.width) particle.x = 0;
+        if (particle.x < 0) particle.x = canvas.width;
+        if (particle.y > canvas.height) particle.y = 0;
+        if (particle.y < 0) particle.y = canvas.height;
+        const pulse = Math.sin(time * 0.02 + particle.life * Math.PI * 2) * 0.5 + 0.5;
+        drawParticle(particle, pulse);
+      });
+      if (!isMobile && time % 3 === 0) drawLinks();
+    };
+    const handleResize = () => {
+      resizeCanvas();
+      if (mode === "performance") {
+        drawBackground();
         return;
       }
-      timeRef.current += calmAnimation ? 0.15 : 1;
-      if (!calmAnimation) drawWaveLines(timeRef.current);
-      orbsRef.current.forEach((orb) => {
-        orb.x += orb.dx * (calmAnimation ? 0.15 : 1);
-        orb.y += orb.dy * (calmAnimation ? 0.15 : 1);
-        if (!calmAnimation) {
-          orb.opacity += Math.sin(timeRef.current * 0.01) * 0.1;
-          orb.opacity = Math.max(0.1, Math.min(0.6, orb.opacity));
-        }
-        if (orb.x > width + 50) orb.x = -50;
-        if (orb.x < -50) orb.x = width + 50;
-        if (orb.y > height + 50) orb.y = -50;
-        if (orb.y < -50) orb.y = height + 50;
-        drawGradientCircle(orb.x, orb.y, orb.r * 2, orb.color, orb.opacity * 0.5);
-        drawGradientCircle(orb.x, orb.y, orb.r, orb.color, orb.opacity);
-      });
-      particlesRef.current.forEach((p) => {
-        p.x += p.dx * (calmAnimation ? 0.15 : 1) + Math.sin(timeRef.current * 0.01 + p.baseX) * 0.2 * (calmAnimation ? 0.15 : 1);
-        p.y += p.dy * (calmAnimation ? 0.15 : 1) + Math.cos(timeRef.current * 0.01 + p.baseY) * 0.2 * (calmAnimation ? 0.15 : 1);
-        if (p.x > width) p.x = 0;
-        if (p.x < 0) p.x = width;
-        if (p.y > height) p.y = 0;
-        if (p.y < 0) p.y = height;
-        const pulse = calmAnimation ? 1 : Math.sin(timeRef.current * 0.02 + p.life * Math.PI * 2) * 0.5 + 0.5;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        const particleGradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2);
-        particleGradient.addColorStop(0, `rgba(100,200,255,${0.6 * pulse})`);
-        particleGradient.addColorStop(1, `rgba(0,150,255,${0.2 * pulse})`);
-        ctx.fillStyle = particleGradient;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(0,255,255,${0.3 * pulse})`;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      });
-      if (!isMobile && !calmAnimation) {
-        const particles = particlesRef.current;
-        for (let i = 0; i < particles.length; i++) {
-          for (let j = i + 1; j < particles.length; j++) {
-            const dx = particles[i].x - particles[j].x;
-            const dy = particles[i].y - particles[j].y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            if (distance < 150) {
-              ctx.strokeStyle = `rgba(0,200,255,${0.1 * (1 - distance / 150)})`;
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.moveTo(particles[i].x, particles[i].y);
-              ctx.lineTo(particles[j].x, particles[j].y);
-              ctx.stroke();
-            }
-          }
-        }
-      }
-      rafRef.current = requestAnimationFrame(draw);
+      if (mode === "off") drawStatic();
     };
-    isAnimatingRef.current = true;
-    window.addEventListener("resize", resizeCanvas);
-    draw();
+    resizeCanvas();
+    if (mode === "performance") {
+      drawBackground();
+    } else {
+      ensureParticles();
+      if (mode === "off") {
+        drawStatic();
+      } else {
+        const frame = () => {
+          drawBackground();
+          timeRef.current += mode === "calm" ? 0.15 : 1;
+          if (mode === "calm") drawCalm(timeRef.current, 0.15);
+          else drawFull(timeRef.current);
+          rafRef.current = requestAnimationFrame(frame);
+        };
+        frame();
+      }
+    }
+    window.addEventListener("resize", handleResize);
     return () => {
-      isAnimatingRef.current = false;
-      window.removeEventListener("resize", resizeCanvas);
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
+      window.removeEventListener("resize", handleResize);
     };
-  }, [animated, calmAnimation, theme, isMobile, choice, userOff]);
-  if (!mounted) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "div",
-        {
-          className: "hydro-bg-overlay",
-          style: {
-            position: "fixed",
-            inset: 0,
-            background: "linear-gradient(135deg, rgba(2,12,27,0.75) 0%, rgba(0,50,100,0.6) 50%, rgba(2,12,27,0.75) 100%)",
-            zIndex: -1
-          }
-        }
-      ),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "div",
-        {
-          className: "hydro-bg-radial",
-          style: {
-            position: "fixed",
-            inset: 0,
-            background: "radial-gradient(circle at 30% 50%, rgba(0,100,150,0.1), transparent 50%)",
-            zIndex: -1,
-            pointerEvents: "none"
-          }
-        }
-      )
-    ] });
-  }
+  }, [ready, mode, prefersReducedMotion, isMobile, theme]);
   if (theme !== "dark") {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(
       "div",
@@ -398,6 +417,7 @@ const HydroBackground = () => {
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       "canvas",
       {
+        "aria-hidden": "true",
         className: "hydro-bg-canvas",
         ref: canvasRef,
         style: {
@@ -411,7 +431,7 @@ const HydroBackground = () => {
     )
   ] });
 };
-const appCss = "/assets/styles-hjNftFjv.css";
+const appCss = "/assets/styles-BnZN1mlb.css";
 function reportLovableError(error, context = {}) {
   if (typeof window === "undefined") return;
   window.__lovableEvents?.captureException?.(
@@ -570,7 +590,7 @@ const Route$1 = createFileRoute("/sitemap.xml")({
     }
   }
 });
-const $$splitComponentImporter = () => import("./index-o_UCXZZh.mjs");
+const $$splitComponentImporter = () => import("./index-DHIQ_elV.mjs");
 const Route = createFileRoute("/")({
   head: () => ({
     meta: [{
@@ -624,6 +644,7 @@ const router = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProper
   getRouter
 }, Symbol.toStringTag, { value: "Module" }));
 export {
+  getAnimationMode as g,
   router as r,
   useAnimation as u
 };

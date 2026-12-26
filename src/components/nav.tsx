@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sparkles, Sun } from "lucide-react";
 import { useAnimation } from "@/lib/animationContext";
 
 const SECTIONS = [
@@ -16,16 +16,13 @@ export function Nav() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [scrolled, setScrolled] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [online, setOnline] = useState<boolean>(
-    typeof navigator !== "undefined" ? navigator.onLine : true,
-  );
-  const { choice, setChoice, performanceMode } = useAnimation();
+  // Start "online" on server and client alike; the effect below reads the real value.
+  const [online, setOnline] = useState(true);
+  const { enabled, toggle } = useAnimation();
 
   useEffect(() => {
     const saved = (typeof window !== "undefined" && localStorage.getItem("nk-theme")) as
-      | "dark"
-      | "light"
-      | null;
+      "dark" | "light" | null;
     if (saved) setTheme(saved);
   }, []);
 
@@ -52,6 +49,7 @@ export function Nav() {
     const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);
 
+    setOnline(navigator.onLine);
     window.addEventListener("beforeinstallprompt", onBeforeInstall as any);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
@@ -100,23 +98,36 @@ export function Nav() {
         </button>
         <button
           type="button"
-          disabled={performanceMode}
-          onClick={() => {
-            if (choice === null) setChoice("on");
-            else if (choice === "on") setChoice("off");
-            else setChoice(null);
-          }}
-          className={`glass flex size-10 items-center justify-center rounded-full text-foreground transition ${
-            theme === "light" ? "hidden" : ""
-          } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cyan-400`}
-          aria-label="Toggle background animation"
-          title={
-            performanceMode
-              ? "Animation disabled: low-power or low-memory mode"
-              : `Background animation: ${choice === null ? "Auto (follows reduced motion)" : choice === "on" ? "On" : "Off"}`
-          }
+          role="switch"
+          aria-checked={!!enabled}
+          aria-label="Background animation"
+          title={enabled ? "Pause background animation" : "Play background animation"}
+          onClick={toggle}
+          className={`glass h-10 items-center gap-2.5 rounded-full pl-3 pr-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            theme === "light" ? "hidden" : "flex"
+          } ${enabled ? "text-foreground glow-cyan" : "text-muted-foreground"}`}
         >
-          {choice === null ? "Auto" : choice === "on" ? "On" : "Off"}
+          <Sparkles className={`size-4 ${enabled ? "text-cyan-300" : ""}`} aria-hidden="true" />
+          <span className="hidden sm:inline">Motion</span>
+          <span
+            aria-hidden="true"
+            className={`relative h-7 w-14 rounded-full transition-colors duration-300 ${
+              enabled ? "bg-gradient-to-r from-cyan-400 to-violet-400" : "bg-white/10"
+            }`}
+          >
+            <span
+              className={`absolute top-1.5 text-[10px] font-bold uppercase ${
+                enabled ? "left-2 text-slate-950" : "right-1.5 text-slate-300"
+              }`}
+            >
+              {enabled ? "On" : "Off"}
+            </span>
+            <span
+              className={`absolute left-1 top-1 size-5 rounded-full bg-white shadow-md transition-transform duration-300 ${
+                enabled ? "translate-x-7" : "translate-x-0"
+              }`}
+            />
+          </span>
         </button>
         <div className="ml-3 flex items-center gap-2">
           {!online && (

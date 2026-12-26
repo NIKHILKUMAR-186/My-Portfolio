@@ -1,5 +1,5 @@
 import { r as reactExports, j as jsxRuntimeExports } from "../_libs/react.mjs";
-import { u as useAnimation } from "./router-C-ytgUk8.mjs";
+import { u as useAnimation, g as getAnimationMode } from "./router-Ba_mFDFj.mjs";
 import { L as Lenis } from "../_libs/lenis.mjs";
 import { L as Link } from "../_libs/tanstack__react-router.mjs";
 import { G as GitHubCalendar } from "../_libs/react-github-calendar.mjs";
@@ -229,7 +229,12 @@ function Nav() {
   const [online, setOnline] = reactExports.useState(
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
-  const { choice, setChoice, performanceMode } = useAnimation();
+  const { choice, setChoice, performanceMode, prefersReducedMotion } = useAnimation();
+  const mode = getAnimationMode(choice, prefersReducedMotion, performanceMode);
+  const isPlaying = mode === "full" || mode === "calm";
+  const label = performanceMode || mode === "off" ? "Off" : "On";
+  const stateDescription = mode === "calm" ? "On, calm reduced-motion mode" : mode === "off" ? "Off" : "On";
+  const actionLabel = performanceMode ? "Background animation disabled in performance mode" : `${isPlaying ? "Pause" : "Play"} background animation; currently ${stateDescription}`;
   reactExports.useEffect(() => {
     const saved = typeof window !== "undefined" && localStorage.getItem("nk-theme");
     if (saved) setTheme(saved);
@@ -297,16 +302,17 @@ function Nav() {
           "button",
           {
             type: "button",
-            disabled: performanceMode,
             onClick: () => {
-              if (choice === null) setChoice("on");
-              else if (choice === "on") setChoice("off");
-              else setChoice(null);
+              if (performanceMode) return;
+              if (mode === "off") setChoice("on");
+              else setChoice("off");
             },
+            disabled: performanceMode,
+            "aria-label": actionLabel,
+            "aria-pressed": !performanceMode && isPlaying,
+            title: performanceMode ? "Animation disabled in performance mode" : mode === "calm" ? "Calm animation (reduced motion). Click to pause." : mode === "off" ? "Animation paused. Click to play." : "Animation playing. Click to pause.",
             className: `glass flex size-10 items-center justify-center rounded-full text-foreground transition ${theme === "light" ? "hidden" : ""} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cyan-400`,
-            "aria-label": "Toggle background animation",
-            title: performanceMode ? "Animation disabled: low-power or low-memory mode" : `Background animation: ${choice === null ? "Auto (follows reduced motion)" : choice === "on" ? "On" : "Off"}`,
-            children: choice === null ? "Auto" : choice === "on" ? "On" : "Off"
+            children: label
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "ml-3 flex items-center gap-2", children: [
@@ -1385,6 +1391,33 @@ const certificates = [
     year: "2026",
     url: "certificate/TATA-GEN-AI-Job-simulation.png",
     file: "certificate/TATA-GEN-AI-Job-simulation.png"
+  },
+  {
+    id: "c6",
+    title: "SQL Basic",
+    issuer: "HackerRank",
+    category: "Programming Language",
+    year: "2026",
+    url: "sql_basic.pdf",
+    file: "sql_basic.pdf"
+  },
+  {
+    id: "c7",
+    title: "python Basic",
+    issuer: "HackerRank",
+    category: "Programming Language",
+    year: "2026",
+    url: "python_basic.pdf",
+    file: "python_basic.pdf"
+  },
+  {
+    id: "c8",
+    title: "SQL Intermediate",
+    issuer: "HackerRank",
+    category: "Programming Language",
+    year: "2026",
+    url: "sql_intermediate.pdf",
+    file: "sql_intermediate.pdf"
   }
 ];
 const CATEGORIES = ["All", "Programming", "Data Science", "IoT", "Hackathons", "Courses"];
