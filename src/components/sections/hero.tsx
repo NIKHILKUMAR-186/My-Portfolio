@@ -26,7 +26,11 @@ const splashVariants: Variants = {
 
 const buttonGroupVariants: Variants = {
   hidden: { opacity: 0, y: 24 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.85, ease: "easeOut", delayChildren: 0.12, staggerChildren: 0.08 } },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.85, ease: "easeOut", delayChildren: 0.12, staggerChildren: 0.08 },
+  },
 };
 
 const buttonVariants: Variants = {
@@ -76,14 +80,15 @@ export function Hero({ introReady }: HeroProps) {
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-75" />
                 <span className="relative inline-flex size-2 rounded-full bg-primary" />
               </span>
-              Open to internships · Available 2026
+              Winter Intern · VLED Lab, IIT Ropar{" "}
             </motion.div>
 
             <motion.h1
               className="mt-6 text-5xl font-bold leading-[1.05] tracking-tight md:text-7xl lg:text-8xl"
               variants={splashVariants}
             >
-              {profile.name.split(" ")[0]} <span className="gradient-text">{profile.name.split(" ")[1]}</span>
+              {profile.name.split(" ")[0]}{" "}
+              <span className="gradient-text">{profile.name.split(" ")[1]}</span>
             </motion.h1>
 
             <motion.p
@@ -93,7 +98,10 @@ export function Hero({ introReady }: HeroProps) {
               {profile.title}. {profile.tagline}
             </motion.p>
 
-            <motion.div className="mt-10 flex flex-wrap items-center gap-3" variants={buttonGroupVariants}>
+            <motion.div
+              className="mt-10 flex flex-wrap items-center gap-3"
+              variants={buttonGroupVariants}
+            >
               <motion.a
                 href="#projects"
                 className="group relative overflow-hidden rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:scale-[1.03] glow-cyan"
@@ -137,8 +145,14 @@ export function Hero({ introReady }: HeroProps) {
             </motion.div>
           </div>
 
-          <motion.div className="flex justify-center lg:justify-end mt-10 lg:mt-0" variants={avatarWrapperVariants}>
-            <AvatarFrame layoutId="avatar" className="relative flex items-center justify-center w-64 h-64 md:w-80 md:h-80" />
+          <motion.div
+            className="flex justify-center lg:justify-end mt-10 lg:mt-0"
+            variants={avatarWrapperVariants}
+          >
+            <AvatarFrame
+              layoutId="avatar"
+              className="relative flex items-center justify-center w-64 h-64 md:w-80 md:h-80"
+            />
           </motion.div>
         </motion.div>
 

@@ -43,5 +43,32 @@
     "year": "2026",
     "url": "certificate/TATA-GEN-AI-Job-simulation.png",
     "file": "certificate/TATA-GEN-AI-Job-simulation.png"
+  },
+  {
+    "id": "c6",
+    "title": "SQL Basic",
+    "issuer": "HackerRank",
+    "category": "Programming Language",
+    "year": "2026",
+    "url": "sql_basic.pdf",
+    "file": "sql_basic.pdf"
+  },
+  {
+    "id": "c7",
+    "title": "python Basic",
+    "issuer": "HackerRank",
+    "category": "Programming Language",
+    "year": "2026",
+    "url": "python_basic.pdf",
+    "file": "python_basic.pdf"
+  },
+  {
+    "id": "c8",
+    "title": "SQL Intermediate",
+    "issuer": "HackerRank",
+    "category": "Programming Language",
+    "year": "2026",
+    "url": "sql_intermediate.pdf",
+    "file": "sql_intermediate.pdf"
   }
 ]

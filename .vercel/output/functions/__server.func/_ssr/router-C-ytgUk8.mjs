@@ -80,28 +80,63 @@ const usePrefersReducedMotion = () => {
   }, []);
   return reduced;
 };
+const AnimationContext = reactExports.createContext(null);
+function AnimationProvider({ children }) {
+  const [choice, setChoice] = reactExports.useState(null);
+  const performanceMode = usePerformanceMode();
+  const prefersReducedMotion = usePrefersReducedMotion();
+  reactExports.useEffect(() => {
+    try {
+      const saved = localStorage.getItem("nk-animation");
+      if (saved === "on" || saved === "off") setChoice(saved);
+    } catch {
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    if (choice === null) return;
+    try {
+      localStorage.setItem("nk-animation", choice);
+    } catch {
+    }
+  }, [choice]);
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(AnimationContext.Provider, { value: { choice, setChoice, performanceMode, prefersReducedMotion }, children });
+}
+function useAnimation() {
+  const ctx = reactExports.useContext(AnimationContext);
+  if (!ctx) {
+    throw new Error("useAnimation must be used within AnimationProvider");
+  }
+  return ctx;
+}
 const HydroBackground = () => {
   const canvasRef = reactExports.useRef(null);
   const rafRef = reactExports.useRef(null);
   const timeRef = reactExports.useRef(0);
-  reactExports.useRef({ frameCount: 0, lastTime: Date.now(), fps: 60 });
-  const performanceMode = usePerformanceMode();
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const [theme, setTheme] = reactExports.useState(() => {
-    if (typeof window === "undefined") return "light";
-    return document.documentElement.classList.contains("dark") ? "dark" : "light";
-  });
-  const [isMobile, setIsMobile] = reactExports.useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.innerWidth < 768;
-  });
+  const { choice, performanceMode, prefersReducedMotion } = useAnimation();
+  const [theme, setTheme] = reactExports.useState("dark");
+  const [isMobile, setIsMobile] = reactExports.useState(false);
+  const [mounted, setMounted] = reactExports.useState(false);
+  const particlesRef = reactExports.useRef([]);
+  const orbsRef = reactExports.useRef([]);
+  const canvasSizeRef = reactExports.useRef({ width: 0, height: 0 });
+  const isAnimatingRef = reactExports.useRef(false);
+  const reduced = prefersReducedMotion;
+  const fullAnimation = !performanceMode && (choice === "on" || choice === null && !reduced);
+  const calmAnimation = !performanceMode && reduced && choice === null;
+  const animated = fullAnimation || calmAnimation;
+  const userOff = choice === "off";
   reactExports.useEffect(() => {
+    particlesRef.current = [];
+    orbsRef.current = [];
+  }, [reduced, isMobile, choice]);
+  reactExports.useEffect(() => {
+    setMounted(true);
+    setIsMobile(window.innerWidth < 768);
+    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
     const updateTheme = () => {
-      setTheme(
-        document.documentElement.classList.contains("dark") ? "dark" : "light"
-      );
+      setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
     };
     const observer = new MutationObserver(() => updateTheme());
     observer.observe(document.documentElement, {
@@ -114,9 +149,15 @@ const HydroBackground = () => {
       observer.disconnect();
     };
   }, []);
-  const shouldAnimate = !performanceMode && !prefersReducedMotion;
   reactExports.useEffect(() => {
-    if (!shouldAnimate || theme !== "dark") return;
+    if (theme !== "dark") {
+      isAnimatingRef.current = false;
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -124,37 +165,48 @@ const HydroBackground = () => {
     const resizeCanvas = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
+      canvasSizeRef.current = { width: canvas.width, height: canvas.height };
+      if (userOff) {
+        isAnimatingRef.current = true;
+        draw();
+      }
+    };
+    const initParticles = () => {
+      const { width, height } = canvasSizeRef.current;
+      const particleCount = calmAnimation ? isMobile ? 15 : 25 : isMobile ? 50 : 90;
+      const orbCount = calmAnimation ? isMobile ? 4 : 8 : isMobile ? 12 : 24;
+      particlesRef.current = [];
+      for (let i = 0; i < particleCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 0.8 + 0.5;
+        particlesRef.current.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 3 + 0.5,
+          dx: Math.cos(angle) * speed,
+          dy: Math.sin(angle) * speed,
+          baseX: Math.random() * width,
+          baseY: Math.random() * height,
+          life: Math.random(),
+          maxLife: Math.random() * 0.5 + 0.5
+        });
+      }
+      orbsRef.current = [];
+      for (let i = 0; i < orbCount; i++) {
+        orbsRef.current.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 8 + 4,
+          dx: (Math.random() - 0.5) * 0.2,
+          dy: (Math.random() - 0.5) * 0.2,
+          opacity: Math.random() * 0.4 + 0.2,
+          color: Math.random() > 0.5 ? [0, 255, 255] : [0, 150, 255]
+        });
+      }
     };
     resizeCanvas();
-    const particles = [];
-    const floatingOrbs = [];
-    const particleCount = isMobile ? 50 : 90;
-    const orbCount = isMobile ? 12 : 24;
-    for (let i = 0; i < particleCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = Math.random() * 0.8 + 0.5;
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 3 + 0.5,
-        dx: Math.cos(angle) * speed,
-        dy: Math.sin(angle) * speed,
-        baseX: Math.random() * canvas.width,
-        baseY: Math.random() * canvas.height,
-        life: Math.random(),
-        maxLife: Math.random() * 0.5 + 0.5
-      });
-    }
-    for (let i = 0; i < orbCount; i++) {
-      floatingOrbs.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 8 + 4,
-        dx: (Math.random() - 0.5) * 0.2,
-        dy: (Math.random() - 0.5) * 0.2,
-        opacity: Math.random() * 0.4 + 0.2,
-        color: Math.random() > 0.5 ? [0, 255, 255] : [0, 150, 255]
-      });
+    if (particlesRef.current.length === 0) {
+      initParticles();
     }
     const drawGradientCircle = (x, y, r, color, opacity) => {
       const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -168,14 +220,15 @@ const HydroBackground = () => {
       ctx.fill();
     };
     const drawWaveLines = (time) => {
+      const { width, height } = canvasSizeRef.current;
       for (let i = 0; i < 5; i++) {
         ctx.strokeStyle = `rgba(0,200,255,${0.1 - i * 0.02})`;
         ctx.lineWidth = 2;
         ctx.beginPath();
         const amplitude = 30 + i * 5;
         const frequency = 0.01 - i * 2e-3;
-        for (let x = 0; x < canvas.width; x += 10) {
-          const y = canvas.height * 0.3 + Math.sin(x * frequency + time * 0.02) * amplitude + i * 40;
+        for (let x = 0; x < width; x += 10) {
+          const y = height * 0.3 + Math.sin(x * frequency + time * 0.02) * amplitude + i * 40;
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
@@ -183,35 +236,52 @@ const HydroBackground = () => {
       }
     };
     const draw = () => {
-      const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      if (!isAnimatingRef.current) return;
+      const { width, height } = canvasSizeRef.current;
+      ctx.clearRect(0, 0, width, height);
+      const bgGradient = ctx.createLinearGradient(0, 0, 0, height);
       bgGradient.addColorStop(0, "rgba(5, 15, 30, 0)");
-      bgGradient.addColorStop(1, "rgba(2, 8, 20, 0.3)");
+      bgGradient.addColorStop(1, "rgba(2, 8, 20, 0.4)");
       ctx.fillStyle = bgGradient;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      timeRef.current += 1;
-      if (timeRef.current % 2 === 0) {
-        drawWaveLines(timeRef.current);
+      ctx.fillRect(0, 0, width, height);
+      if (!animated) {
+        if (userOff) {
+          orbsRef.current.forEach((orb) => {
+            drawGradientCircle(orb.x, orb.y, orb.r * 2, orb.color, orb.opacity * 0.5);
+            drawGradientCircle(orb.x, orb.y, orb.r, orb.color, orb.opacity);
+          });
+          isAnimatingRef.current = false;
+          if (rafRef.current) {
+            cancelAnimationFrame(rafRef.current);
+            rafRef.current = null;
+          }
+        }
+        return;
       }
-      floatingOrbs.forEach((orb) => {
-        orb.x += orb.dx;
-        orb.y += orb.dy;
-        orb.opacity += Math.sin(timeRef.current * 0.01) * 0.1;
-        orb.opacity = Math.max(0.1, Math.min(0.6, orb.opacity));
-        if (orb.x > canvas.width + 50) orb.x = -50;
-        if (orb.x < -50) orb.x = canvas.width + 50;
-        if (orb.y > canvas.height + 50) orb.y = -50;
-        if (orb.y < -50) orb.y = canvas.height + 50;
+      timeRef.current += calmAnimation ? 0.15 : 1;
+      if (!calmAnimation) drawWaveLines(timeRef.current);
+      orbsRef.current.forEach((orb) => {
+        orb.x += orb.dx * (calmAnimation ? 0.15 : 1);
+        orb.y += orb.dy * (calmAnimation ? 0.15 : 1);
+        if (!calmAnimation) {
+          orb.opacity += Math.sin(timeRef.current * 0.01) * 0.1;
+          orb.opacity = Math.max(0.1, Math.min(0.6, orb.opacity));
+        }
+        if (orb.x > width + 50) orb.x = -50;
+        if (orb.x < -50) orb.x = width + 50;
+        if (orb.y > height + 50) orb.y = -50;
+        if (orb.y < -50) orb.y = height + 50;
         drawGradientCircle(orb.x, orb.y, orb.r * 2, orb.color, orb.opacity * 0.5);
         drawGradientCircle(orb.x, orb.y, orb.r, orb.color, orb.opacity);
       });
-      particles.forEach((p) => {
-        p.x += p.dx + Math.sin(timeRef.current * 0.01 + p.baseX) * 0.2;
-        p.y += p.dy + Math.cos(timeRef.current * 0.01 + p.baseY) * 0.2;
-        if (p.x > canvas.width) p.x = 0;
-        if (p.x < 0) p.x = canvas.width;
-        if (p.y > canvas.height) p.y = 0;
-        if (p.y < 0) p.y = canvas.height;
-        const pulse = Math.sin(timeRef.current * 0.02 + p.life * Math.PI * 2) * 0.5 + 0.5;
+      particlesRef.current.forEach((p) => {
+        p.x += p.dx * (calmAnimation ? 0.15 : 1) + Math.sin(timeRef.current * 0.01 + p.baseX) * 0.2 * (calmAnimation ? 0.15 : 1);
+        p.y += p.dy * (calmAnimation ? 0.15 : 1) + Math.cos(timeRef.current * 0.01 + p.baseY) * 0.2 * (calmAnimation ? 0.15 : 1);
+        if (p.x > width) p.x = 0;
+        if (p.x < 0) p.x = width;
+        if (p.y > height) p.y = 0;
+        if (p.y < 0) p.y = height;
+        const pulse = calmAnimation ? 1 : Math.sin(timeRef.current * 0.02 + p.life * Math.PI * 2) * 0.5 + 0.5;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         const particleGradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2);
@@ -223,7 +293,8 @@ const HydroBackground = () => {
         ctx.lineWidth = 1;
         ctx.stroke();
       });
-      if (!isMobile && timeRef.current % 3 === 0) {
+      if (!isMobile && !calmAnimation) {
+        const particles = particlesRef.current;
         for (let i = 0; i < particles.length; i++) {
           for (let j = i + 1; j < particles.length; j++) {
             const dx = particles[i].x - particles[j].x;
@@ -242,15 +313,47 @@ const HydroBackground = () => {
       }
       rafRef.current = requestAnimationFrame(draw);
     };
-    draw();
+    isAnimatingRef.current = true;
     window.addEventListener("resize", resizeCanvas);
+    draw();
     return () => {
+      isAnimatingRef.current = false;
       window.removeEventListener("resize", resizeCanvas);
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
     };
-  }, [shouldAnimate, isMobile, theme]);
+  }, [animated, calmAnimation, theme, isMobile, choice, userOff]);
+  if (!mounted) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "div",
+        {
+          className: "hydro-bg-overlay",
+          style: {
+            position: "fixed",
+            inset: 0,
+            background: "linear-gradient(135deg, rgba(2,12,27,0.75) 0%, rgba(0,50,100,0.6) 50%, rgba(2,12,27,0.75) 100%)",
+            zIndex: -1
+          }
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "div",
+        {
+          className: "hydro-bg-radial",
+          style: {
+            position: "fixed",
+            inset: 0,
+            background: "radial-gradient(circle at 30% 50%, rgba(0,100,150,0.1), transparent 50%)",
+            zIndex: -1,
+            pointerEvents: "none"
+          }
+        }
+      )
+    ] });
+  }
   if (theme !== "dark") {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(
       "div",
@@ -292,7 +395,7 @@ const HydroBackground = () => {
         }
       }
     ),
-    shouldAnimate && /* @__PURE__ */ jsxRuntimeExports.jsx(
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
       "canvas",
       {
         className: "hydro-bg-canvas",
@@ -308,7 +411,7 @@ const HydroBackground = () => {
     )
   ] });
 };
-const appCss = "/assets/styles-Bsk2iLsv.css";
+const appCss = "/assets/styles-hjNftFjv.css";
 function reportLovableError(error, context = {}) {
   if (typeof window === "undefined") return;
   window.__lovableEvents?.captureException?.(
@@ -342,7 +445,7 @@ function NotFoundComponent() {
 }
 function ErrorComponent({ error, reset }) {
   console.error(error);
-  const router = useRouter();
+  const router2 = useRouter();
   reactExports.useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
@@ -354,7 +457,7 @@ function ErrorComponent({ error, reset }) {
         "button",
         {
           onClick: () => {
-            router.invalidate();
+            router2.invalidate();
             reset();
           },
           className: "inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:scale-105",
@@ -442,11 +545,11 @@ function RootShell({ children }) {
 }
 function RootComponent() {
   const { queryClient } = Route$2.useRouteContext();
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(QueryClientProvider, { client: queryClient, children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(QueryClientProvider, { client: queryClient, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(AnimationProvider, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(PWARegister, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(HydroBackground, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx("main", { children: /* @__PURE__ */ jsxRuntimeExports.jsx(Outlet, {}) })
-  ] });
+  ] }) });
 }
 const BASE_URL = "";
 const Route$1 = createFileRoute("/sitemap.xml")({
@@ -467,7 +570,7 @@ const Route$1 = createFileRoute("/sitemap.xml")({
     }
   }
 });
-const $$splitComponentImporter = () => import("./index-CgwdEPx_.mjs");
+const $$splitComponentImporter = () => import("./index-o_UCXZZh.mjs");
 const Route = createFileRoute("/")({
   head: () => ({
     meta: [{
@@ -508,14 +611,19 @@ const rootRouteChildren = {
 const routeTree = Route$2._addFileChildren(rootRouteChildren)._addFileTypes();
 const getRouter = () => {
   const queryClient = new QueryClient();
-  const router = createRouter({
+  const router2 = createRouter({
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
     defaultPreloadStaleTime: 0
   });
-  return router;
+  return router2;
 };
-export {
+const router = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
   getRouter
+}, Symbol.toStringTag, { value: "Module" }));
+export {
+  router as r,
+  useAnimation as u
 };

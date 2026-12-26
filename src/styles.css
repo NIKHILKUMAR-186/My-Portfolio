@@ -132,6 +132,11 @@
 
   .dark body {
     background-image: none;
+    background-color: transparent;
+  }
+
+  html.dark {
+    background-color: #020c1b;
   }
 
   h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.02em; }

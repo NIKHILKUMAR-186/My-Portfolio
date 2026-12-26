@@ -35,16 +35,16 @@
     "title": "MIT Muzaffarpur",
     "place": "B.Tech, Information Technology",
     "description": "Formal engineering begins. Data Structures, Operating Systems, Networks — and a lab where ideas finally meet hardware.",
-    "highlight": "",
+    "highlight": "Sequred First Rank in hackstack ( coding competition)",
     "bunnySize": 95,
     "website": "https://www.mitmuzaffarpur.org/"
   },
   {
-    "id": "future",
-    "year": "Next",
-    "title": "What's Next",
-    "place": "Internships → Industry",
-    "description": "Looking for engineering internships where I can ship real products, then full-time roles building AI-powered, hardware-aware systems.",
+    "id": "internship",
+    "year": "2026",
+    "title": "Internship",
+    "place": "VLED Lab, IIT Ropar",
+    "description": "Working on open-source contributions and India-centric problem solving.",
     "highlight": "Open to opportunities · Building in public",
     "bunnySize": 100
   }

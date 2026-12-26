@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { CinematicIntro } from "@/components/cinematic-intro";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { Nav } from "@/components/nav";
+import { BackToTop } from "@/components/back-to-top";
 import { Hero } from "@/components/sections/hero";
 import { About } from "@/components/sections/about";
 import { TimelineSection } from "@/components/sections/timeline";
@@ -52,6 +53,7 @@ function Home() {
       <CinematicIntro onExitStart={() => setIntroExiting(true)} />
       <SmoothScroll />
       <Nav />
+      <BackToTop />
       <Hero introReady={introExiting} />
       <About journeyStarted={timelineInView} />
       <TimelineSection timelineRef={timelineRef} showJourneyBunny={timelineInView} />

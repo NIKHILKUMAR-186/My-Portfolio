@@ -12,6 +12,21 @@
     "challenges": ["Power budgeting for solar duty cycle", "Calibrating cheap pH probes against lab-grade reference", "Designing a watertight, repairable enclosure"],
     "gallery": ["/hydrosentinal/1.png"],
     "github": "https://github.com/NIKHILKUMAR-186/HYDROSENTINAL",
-    "demo": "https://hydrosentinal-rose.vercel.com"
+    "demo": "https://hydrosentinal-rose.vercel.app"
+  },
+  {
+    "id": "Suggest Key",
+    "name": "Suggest Key",
+    "year": "2025",
+    "status": "Active",
+    "tagline": "",
+    "overview": "A solar-powered IoT buoy that streams pH, turbidity, TDS, and temperature data to a public dashboard, alerting local authorities when thresholds breach.",
+    "problem": "Rural and semi-urban water bodies often go unmonitored for weeks. By the time contamination is reported, it's already a health crisis.",
+    "solution": "Low-cost ESP32 nodes + cloud aggregation + an open dashboard. Designed to be repaired locally with off-the-shelf parts.",
+    "stack": ["ESP32", "MQTT", "Node.js", "Firebase", "Supabase" ,  "Next.js", "Firestore"],
+    "challenges": ["Power budgeting for solar duty cycle", "Calibrating cheap pH probes against lab-grade reference", "Designing a watertight, repairable enclosure"],
+    "gallery": ["/hydrosentinal/1.png"],
+    "github": "https://github.com/NIKHILKUMAR-186/HYDROSENTINAL",
+    "demo": "https://hydrosentinal-rose.vercel.app"
   }
 ]

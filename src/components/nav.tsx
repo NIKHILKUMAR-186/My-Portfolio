@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Moon, Sun } from "lucide-react";
+import { useAnimation } from "@/lib/animationContext";
 
 const SECTIONS = [
   { id: "about", label: "About" },
@@ -15,10 +16,16 @@ export function Nav() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [scrolled, setScrolled] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [online, setOnline] = useState<boolean>(typeof navigator !== "undefined" ? navigator.onLine : true);
+  const [online, setOnline] = useState<boolean>(
+    typeof navigator !== "undefined" ? navigator.onLine : true,
+  );
+  const { choice, setChoice, performanceMode } = useAnimation();
 
   useEffect(() => {
-    const saved = (typeof window !== "undefined" && localStorage.getItem("nk-theme")) as "dark" | "light" | null;
+    const saved = (typeof window !== "undefined" && localStorage.getItem("nk-theme")) as
+      | "dark"
+      | "light"
+      | null;
     if (saved) setTheme(saved);
   }, []);
 
@@ -91,9 +98,31 @@ export function Nav() {
         >
           {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
         </button>
+        <button
+          type="button"
+          disabled={performanceMode}
+          onClick={() => {
+            if (choice === null) setChoice("on");
+            else if (choice === "on") setChoice("off");
+            else setChoice(null);
+          }}
+          className={`glass flex size-10 items-center justify-center rounded-full text-foreground transition ${
+            theme === "light" ? "hidden" : ""
+          } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cyan-400`}
+          aria-label="Toggle background animation"
+          title={
+            performanceMode
+              ? "Animation disabled: low-power or low-memory mode"
+              : `Background animation: ${choice === null ? "Auto (follows reduced motion)" : choice === "on" ? "On" : "Off"}`
+          }
+        >
+          {choice === null ? "Auto" : choice === "on" ? "On" : "Off"}
+        </button>
         <div className="ml-3 flex items-center gap-2">
           {!online && (
-            <div className="glass rounded-full px-3 py-1 text-xs font-semibold text-foreground">Offline Mode</div>
+            <div className="glass rounded-full px-3 py-1 text-xs font-semibold text-foreground">
+              Offline Mode
+            </div>
           )}
 
           {deferredPrompt && (

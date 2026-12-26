@@ -1,4 +1,5 @@
 import { r as reactExports, j as jsxRuntimeExports } from "../_libs/react.mjs";
+import { u as useAnimation } from "./router-C-ytgUk8.mjs";
 import { L as Lenis } from "../_libs/lenis.mjs";
 import { L as Link } from "../_libs/tanstack__react-router.mjs";
 import { G as GitHubCalendar } from "../_libs/react-github-calendar.mjs";
@@ -7,7 +8,10 @@ import { c as clsx } from "../_libs/clsx.mjs";
 import { t as twMerge } from "../_libs/tailwind-merge.mjs";
 import { u as useInView, A as AnimatePresence, m as motion, a as useScroll, b as useTransform } from "../_libs/framer-motion.mjs";
 import { S as Sun, M as Moon, G as Github, L as Linkedin, a as Mail, A as ArrowDown, b as Sparkles, C as Compass, B as BookOpen, H as Hammer, c as ChevronRight, d as Search, F as FileText, D as Download, T as Trophy, e as GitBranch, f as TrendingUp, g as Activity, U as Users, h as CalendarDays, R as Rocket, i as Music, j as Lightbulb, W as Wrench, k as Globe, X, E as ExternalLink, l as Star, m as CodeXml } from "../_libs/lucide-react.mjs";
+import { A as ArrowsUp } from "../_libs/reicon-react.mjs";
 import { c as format } from "../_libs/date-fns.mjs";
+import "../_libs/tanstack__query-core.mjs";
+import "../_libs/tanstack__react-query.mjs";
 import "../_libs/tanstack__router-core.mjs";
 import "../_libs/tanstack__history.mjs";
 import "../_libs/cookie-es.mjs";
@@ -37,7 +41,7 @@ import "../_libs/motion-utils.mjs";
 function AvatarFrame({
   layoutId,
   className = "",
-  imageSrc = "/avatar2.png",
+  imageSrc = "/avatar.png",
   alt = "Nikhil Kumar",
   ...props
 }) {
@@ -222,7 +226,10 @@ function Nav() {
   const [theme, setTheme] = reactExports.useState("dark");
   const [scrolled, setScrolled] = reactExports.useState(false);
   const [deferredPrompt, setDeferredPrompt] = reactExports.useState(null);
-  const [online, setOnline] = reactExports.useState(typeof navigator !== "undefined" ? navigator.onLine : true);
+  const [online, setOnline] = reactExports.useState(
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
+  const { choice, setChoice, performanceMode } = useAnimation();
   reactExports.useEffect(() => {
     const saved = typeof window !== "undefined" && localStorage.getItem("nk-theme");
     if (saved) setTheme(saved);
@@ -286,6 +293,22 @@ function Nav() {
             children: theme === "dark" ? /* @__PURE__ */ jsxRuntimeExports.jsx(Sun, { className: "size-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Moon, { className: "size-4" })
           }
         ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            disabled: performanceMode,
+            onClick: () => {
+              if (choice === null) setChoice("on");
+              else if (choice === "on") setChoice("off");
+              else setChoice(null);
+            },
+            className: `glass flex size-10 items-center justify-center rounded-full text-foreground transition ${theme === "light" ? "hidden" : ""} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cyan-400`,
+            "aria-label": "Toggle background animation",
+            title: performanceMode ? "Animation disabled: low-power or low-memory mode" : `Background animation: ${choice === null ? "Auto (follows reduced motion)" : choice === "on" ? "On" : "Off"}`,
+            children: choice === null ? "Auto" : choice === "on" ? "On" : "Off"
+          }
+        ),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "ml-3 flex items-center gap-2", children: [
           !online && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "glass rounded-full px-3 py-1 text-xs font-semibold text-foreground", children: "Offline Mode" }),
           deferredPrompt && /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -309,13 +332,35 @@ function Nav() {
     }
   );
 }
+function BackToTop() {
+  const [visible, setVisible] = reactExports.useState(false);
+  reactExports.useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 300);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  if (!visible) return null;
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "button",
+    {
+      onClick: scrollToTop,
+      "aria-label": "Back to top",
+      className: "fixed right-6 bottom-6 z-40 glass rounded-full px-3 py-3 text-sm font-semibold text-foreground transition-smooth hover:bg-secondary/60 hover:scale-105",
+      children: /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowsUp, {})
+    }
+  );
+}
 const name = "Nikhil Kumar";
 const title = "Building products where software, data and hardware meet.";
 const tagline = "Building things that matter — from circuits to code.";
 const education = "B.Tech, MIT Muzaffarpur  ·  BS Data Science, IIT Madras";
 const bio = "I'm Nikhil Kumar, an engineering student exploring the intersection of software, data, and embedded systems. Currently pursuing B.Tech at MIT Muzaffarpur and BS in Data Science at IIT Madras, I enjoy turning ideas into real products — from IoT hardware prototypes to full-stack applications. My goal is simple: Learn deeply, build publicly, and solve meaningful problems.";
 const interests = ["IoT & Embedded", "AI / ML", "Full-stack Web", "Hardware Prototyping", "Open Source"];
-const focus = "Shipping HydroSentinal, sharpening Data Science fundamentals at IIT Madras and Learning new things.";
+const focus = "Currently working as a Winter Intern at Vicharanashala Lab for Education Design, IIT Ropar, contributing to an open-source initiative focused on solving India-centric problems.";
 const email = "raj.savera111@gmail.com";
 const github = "https://github.com/NIKHILKUMAR-186";
 const linkedin = "https://www.linkedin.com/in/nikhil-kumar-b288a7303";
@@ -350,7 +395,11 @@ const splashVariants = {
 };
 const buttonGroupVariants = {
   hidden: { opacity: 0, y: 24 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.85, ease: "easeOut", delayChildren: 0.12, staggerChildren: 0.08 } }
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.85, ease: "easeOut", delayChildren: 0.12, staggerChildren: 0.08 }
+  }
 };
 const buttonVariants = {
   hidden: { opacity: 0, y: 18 },
@@ -404,7 +453,8 @@ function Hero({ introReady }) {
                       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-75" }),
                       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "relative inline-flex size-2 rounded-full bg-primary" })
                     ] }),
-                    "Open to internships · Available 2026"
+                    "Winter Intern · VLED Lab, IIT Ropar",
+                    " "
                   ]
                 }
               ),
@@ -432,60 +482,80 @@ function Hero({ introReady }) {
                   ]
                 }
               ),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(motion.div, { className: "mt-10 flex flex-wrap items-center gap-3", variants: buttonGroupVariants, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  motion.a,
-                  {
-                    href: "#projects",
-                    className: "group relative overflow-hidden rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:scale-[1.03] glow-cyan",
-                    variants: buttonVariants,
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "relative z-10", children: "See my work" })
-                  }
-                ),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  motion.a,
-                  {
-                    href: "#contact",
-                    className: "glass rounded-full px-6 py-3 text-sm font-semibold text-foreground transition hover:border-primary/60",
-                    variants: buttonVariants,
-                    children: "Get in touch"
-                  }
-                ),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs(motion.div, { className: "ml-2 flex items-center gap-1", variants: buttonVariants, children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    motion.a,
-                    {
-                      href: profile.github,
-                      className: "glass flex size-10 items-center justify-center rounded-full transition hover:text-primary",
-                      "aria-label": "GitHub",
-                      variants: buttonVariants,
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Github, { className: "size-4" })
-                    }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    motion.a,
-                    {
-                      href: profile.linkedin,
-                      className: "glass flex size-10 items-center justify-center rounded-full transition hover:text-primary",
-                      "aria-label": "LinkedIn",
-                      variants: buttonVariants,
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Linkedin, { className: "size-4" })
-                    }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    motion.a,
-                    {
-                      href: `mailto:${profile.email}`,
-                      className: "glass flex size-10 items-center justify-center rounded-full transition hover:text-primary",
-                      "aria-label": "Email",
-                      variants: buttonVariants,
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Mail, { className: "size-4" })
-                    }
-                  )
-                ] })
-              ] })
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                motion.div,
+                {
+                  className: "mt-10 flex flex-wrap items-center gap-3",
+                  variants: buttonGroupVariants,
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      motion.a,
+                      {
+                        href: "#projects",
+                        className: "group relative overflow-hidden rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:scale-[1.03] glow-cyan",
+                        variants: buttonVariants,
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "relative z-10", children: "See my work" })
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      motion.a,
+                      {
+                        href: "#contact",
+                        className: "glass rounded-full px-6 py-3 text-sm font-semibold text-foreground transition hover:border-primary/60",
+                        variants: buttonVariants,
+                        children: "Get in touch"
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs(motion.div, { className: "ml-2 flex items-center gap-1", variants: buttonVariants, children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        motion.a,
+                        {
+                          href: profile.github,
+                          className: "glass flex size-10 items-center justify-center rounded-full transition hover:text-primary",
+                          "aria-label": "GitHub",
+                          variants: buttonVariants,
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Github, { className: "size-4" })
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        motion.a,
+                        {
+                          href: profile.linkedin,
+                          className: "glass flex size-10 items-center justify-center rounded-full transition hover:text-primary",
+                          "aria-label": "LinkedIn",
+                          variants: buttonVariants,
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Linkedin, { className: "size-4" })
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        motion.a,
+                        {
+                          href: `mailto:${profile.email}`,
+                          className: "glass flex size-10 items-center justify-center rounded-full transition hover:text-primary",
+                          "aria-label": "Email",
+                          variants: buttonVariants,
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Mail, { className: "size-4" })
+                        }
+                      )
+                    ] })
+                  ]
+                }
+              )
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(motion.div, { className: "flex justify-center lg:justify-end mt-10 lg:mt-0", variants: avatarWrapperVariants, children: /* @__PURE__ */ jsxRuntimeExports.jsx(AvatarFrame, { layoutId: "avatar", className: "relative flex items-center justify-center w-64 h-64 md:w-80 md:h-80" }) })
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              motion.div,
+              {
+                className: "flex justify-center lg:justify-end mt-10 lg:mt-0",
+                variants: avatarWrapperVariants,
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  AvatarFrame,
+                  {
+                    layoutId: "avatar",
+                    className: "relative flex items-center justify-center w-64 h-64 md:w-80 md:h-80"
+                  }
+                )
+              }
+            )
           ]
         }
       ),
@@ -659,7 +729,7 @@ function About({ journeyStarted }) {
       description: profile.bio,
       children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-8 md:grid-cols-[1fr_1.2fr] md:gap-12", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "glass relative overflow-hidden rounded-3xl p-6", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "aspect-square w-full rounded-2xl bg-gradient-to-br from-primary/30 via-surface-2 to-accent/30 p-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex size-full items-center justify-center rounded-2xl bg-surface", children: /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: "/avatar2.png", alt: "Nikhil Kumar", className: "w-full h-full object-cover  brightness-90 hover:grayscale-0 hover:brightness-100 transition-all duration-500 select-none scale-105 hover:scale-100" }) }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "aspect-square w-full rounded-2xl bg-gradient-to-br from-primary/30 via-surface-2 to-accent/30 p-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex size-full items-center justify-center rounded-2xl bg-surface", children: /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: "/about.jpg", alt: "Nikhil Kumar", className: "w-full h-full object-cover  brightness-90 hover:grayscale-0 hover:brightness-100 transition-all duration-500 select-none scale-95 hover:scale-90 rounded-2xl" }) }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-4 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-sm text-muted-foreground", children: profile.education }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(AnimatePresence, { mode: "wait", children: !journeyStarted && /* @__PURE__ */ jsxRuntimeExports.jsx(
             motion.div,
@@ -735,16 +805,16 @@ const timeline = [
     title: "MIT Muzaffarpur",
     place: "B.Tech, Information Technology",
     description: "Formal engineering begins. Data Structures, Operating Systems, Networks — and a lab where ideas finally meet hardware.",
-    highlight: "",
+    highlight: "Sequred First Rank in hackstack ( coding competition)",
     bunnySize: 95,
     website: "https://www.mitmuzaffarpur.org/"
   },
   {
-    id: "future",
-    year: "Next",
-    title: "What's Next",
-    place: "Internships → Industry",
-    description: "Looking for engineering internships where I can ship real products, then full-time roles building AI-powered, hardware-aware systems.",
+    id: "internship",
+    year: "2026",
+    title: "Internship",
+    place: "VLED Lab, IIT Ropar",
+    description: "Working on open-source contributions and India-centric problem solving.",
     highlight: "Open to opportunities · Building in public",
     bunnySize: 100
   }
@@ -907,7 +977,7 @@ function TimelineSection({ timelineRef, showJourneyBunny }) {
   );
 }
 const updated = "Nov 2026";
-const items = [{ "label": "Building", "text": "HydroSentinal v2 — adding additional features." }, { "label": "Learning", "text": "NumPy and Pandas and applied statistics at IIT Madras." }, { "label": "Exploring", "text": "Multiple ways to increase problem solving skills." }, { "label": "Reading", "text": "'The Immortals of Meluha' — Amish Tripathi." }];
+const items = [{ "label": "Doing", "text": "Winter Intern — Vicharanashala Lab for Education Design (VLED Lab) at Indian Institute of Technology Ropar." }, { "label": "Learning", "text": "SQL and DBMS." }, { "label": "Exploring", "text": "Multiple ways to increase problem solving skills." }, { "label": "Reading", "text": "'The Immortals of Meluha' — Amish Tripathi." }];
 const now = {
   updated,
   items
@@ -955,19 +1025,15 @@ const skills = [
       "C",
       "C++",
       "Python",
-      "JavaScript",
-      "TypeScript",
+      "JavaScript(basic)",
       "HTML",
-      "CSS"
+      "CSS(basic)"
     ]
   },
   {
     category: "Web Development",
     items: [
       "React",
-      "Next.js",
-      "TanStack Start",
-      "Node.js",
       "Firebase",
       "Supabase"
     ]
@@ -985,8 +1051,6 @@ const skills = [
     items: [
       "ESP32",
       "Arduino",
-      "Raspberry Pi",
-      "MQTT",
       "Sensor calibration",
       "PCB basics"
     ]
@@ -1075,7 +1139,36 @@ const projects = [
       "/hydrosentinal/1.png"
     ],
     github: "https://github.com/NIKHILKUMAR-186/HYDROSENTINAL",
-    demo: "https://hydrosentinal-rose.vercel.com"
+    demo: "https://hydrosentinal-rose.vercel.app"
+  },
+  {
+    id: "Suggest Key",
+    name: "Suggest Key",
+    year: "2025",
+    status: "Active",
+    tagline: "",
+    overview: "A solar-powered IoT buoy that streams pH, turbidity, TDS, and temperature data to a public dashboard, alerting local authorities when thresholds breach.",
+    problem: "Rural and semi-urban water bodies often go unmonitored for weeks. By the time contamination is reported, it's already a health crisis.",
+    solution: "Low-cost ESP32 nodes + cloud aggregation + an open dashboard. Designed to be repaired locally with off-the-shelf parts.",
+    stack: [
+      "ESP32",
+      "MQTT",
+      "Node.js",
+      "Firebase",
+      "Supabase",
+      "Next.js",
+      "Firestore"
+    ],
+    challenges: [
+      "Power budgeting for solar duty cycle",
+      "Calibrating cheap pH probes against lab-grade reference",
+      "Designing a watertight, repairable enclosure"
+    ],
+    gallery: [
+      "/hydrosentinal/1.png"
+    ],
+    github: "https://github.com/NIKHILKUMAR-186/HYDROSENTINAL",
+    demo: "https://hydrosentinal-rose.vercel.app"
   }
 ];
 function Projects() {
@@ -2021,6 +2114,15 @@ const MILESTONES = [
     detail: "Learned about IoT architecture, sensor integration, and real-time data processing, and built IoT projects using microcontrollers and wireless communication."
   },
   {
+    id: "internship",
+    label: "internship - 2026",
+    title: "VLED Lab · IIT Ropar",
+    subtitle: "internship",
+    description: "Working on open-source contributions and India-centric problem solving.",
+    destination: true,
+    detail: "Currently working as a Winter Intern at Vicharanashala Lab for Education Design, IIT Ropar, contributing to an open-source initiative focused on solving India-centric problems."
+  },
+  {
     id: "ai",
     label: "Current Mission",
     title: "NEXT LEVEL",
@@ -2281,6 +2383,7 @@ function Home() {
     /* @__PURE__ */ jsxRuntimeExports.jsx(CinematicIntro, { onExitStart: () => setIntroExiting(true) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(SmoothScroll, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(Nav, {}),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(BackToTop, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(Hero, { introReady: introExiting }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(About, { journeyStarted: timelineInView }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(TimelineSection, { timelineRef, showJourneyBunny: timelineInView }),

@@ -1,15 +1,12 @@
 [
   {
     "category": "Programming",
-    "items": ["C", "C++", "Python", "JavaScript", "TypeScript","HTML", "CSS"]
+    "items": ["C", "C++", "Python", "JavaScript(basic)","HTML", "CSS(basic)"]
   },
   {
     "category": "Web Development",
     "items": [
       "React",
-      "Next.js",
-      "TanStack Start",
-      "Node.js",
       "Firebase",
       "Supabase"
     ]
@@ -24,7 +21,7 @@
   },
   {
     "category": "IoT & Hardware",
-    "items": ["ESP32", "Arduino", "Raspberry Pi", "MQTT", "Sensor calibration", "PCB basics"]
+    "items": ["ESP32", "Arduino", "Sensor calibration", "PCB basics"]
   },
   {
     "category": "Tools",

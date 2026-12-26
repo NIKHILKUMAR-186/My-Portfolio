@@ -10,6 +10,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 import PWARegister from "../components/pwa-register";
 import HydroBackground from "../components/HydroBackground";
+import { AnimationProvider } from "../lib/animationContext";
 import appCss from "../styles.css?url";
 import "@fontsource/space-grotesk/400.css";
 import "@fontsource/space-grotesk/500.css";
@@ -152,11 +153,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <PWARegister />
-      <HydroBackground />
-      <main>
-        <Outlet />
-      </main>
+      <AnimationProvider>
+        <PWARegister />
+        <HydroBackground />
+        <main>
+          <Outlet />
+        </main>
+      </AnimationProvider>
     </QueryClientProvider>
   );
 }

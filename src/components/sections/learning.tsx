@@ -71,6 +71,15 @@ const MILESTONES: Milestone[] = [
     detail: "Learned about IoT architecture, sensor integration, and real-time data processing, and built IoT projects using microcontrollers and wireless communication."
   },
   {
+    id: "internship",
+    label: "internship - 2026",
+    title: "VLED Lab · IIT Ropar",
+    subtitle: "internship",
+    description: "Working on open-source contributions and India-centric problem solving.",
+    destination: true,
+    detail: "Currently working as a Winter Intern at Vicharanashala Lab for Education Design, IIT Ropar, contributing to an open-source initiative focused on solving India-centric problems."
+  },
+  {
     id: "ai",
     label: "Current Mission",
     title: "NEXT LEVEL",
@@ -81,7 +90,7 @@ const MILESTONES: Milestone[] = [
   },
 ];
 
-const BUNNY_STATES = ["🐰", "🐰⚡", "🐰💻", "🐰🧠", "🐰🚀", "🐰📡", "🐰🤖"];
+const BUNNY_STATES = ["🐰", "🐰⚡", "🐰💻", "🐰🧠", "🐰🚀", "🐰📡", "🐰🤖" , "🐰🤖"];
 
 function LearningMilestone({
   milestone,

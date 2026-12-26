@@ -6,6 +6,8 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+.kilo
+.impeccable
 
 node_modules
 dist
@@ -15,6 +17,7 @@ dist-ssr
 .tanstack/**
 .nitro
 *.local
+.playwright-mcp
 
 # Wrangler / Cloudflare
 .wrangler/

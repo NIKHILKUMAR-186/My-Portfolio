@@ -10,7 +10,7 @@ interface AvatarFrameProps extends HTMLMotionProps<"div"> {
 export function AvatarFrame({
   layoutId,
   className = "",
-  imageSrc = "/avatar2.png",
+  imageSrc = "/avatar.png",
   alt = "Nikhil Kumar",
   ...props
 }: AvatarFrameProps) {
