@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Moon, Sparkles, Sun } from "lucide-react";
+import { Menu, Moon, Sparkles, Sun, X } from "lucide-react";
 import { useAnimation } from "@/lib/animationContext";
 
 const SECTIONS = [
-  { id: "about", label: "About" },
-  { id: "timeline", label: "Journey" },
-  { id: "projects", label: "Projects" },
-  { id: "skills", label: "Skills" },
-  { id: "certificates", label: "Vault" },
-  { id: "contact", label: "Contact" },
+  { id: "about", label: "Story" },
+  { id: "timeline", label: "Milestones" },
+  { id: "projects", label: "Builds" },
+  { id: "skills", label: "Toolkit" },
+  { id: "certificates", label: "Credentials" },
+  { id: "contact", label: "Connect" },
 ];
 
 export function Nav() {
@@ -19,6 +19,17 @@ export function Nav() {
   // Start "online" on server and client alike; the effect below reads the real value.
   const [online, setOnline] = useState(true);
   const { enabled, toggle } = useAnimation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Escape closes the phone menu.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     const saved = (typeof window !== "undefined" && localStorage.getItem("nk-theme")) as
@@ -129,7 +140,17 @@ export function Nav() {
             />
           </span>
         </button>
-        <div className="ml-3 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setMenuOpen(!menuOpen)}
+          className="glass flex size-10 items-center justify-center rounded-full text-foreground md:hidden"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+        >
+          {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+        </button>
+        <div className="flex items-center gap-2 empty:hidden md:ml-3">
           {!online && (
             <div className="glass rounded-full px-3 py-1 text-xs font-semibold text-foreground">
               Offline Mode
@@ -154,6 +175,25 @@ export function Nav() {
           )}
         </div>
       </div>
+
+      {menuOpen && (
+        <nav
+          id="mobile-menu"
+          aria-label="Mobile"
+          className="mx-4 mt-2 flex flex-col rounded-2xl border border-border bg-background/95 p-2 shadow-xl backdrop-blur-md md:hidden"
+        >
+          {SECTIONS.map((s) => (
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              onClick={() => setMenuOpen(false)}
+              className="rounded-xl px-4 py-3 text-sm font-medium text-foreground transition hover:bg-secondary/60"
+            >
+              {s.label}
+            </a>
+          ))}
+        </nav>
+      )}
     </header>
   );
 }

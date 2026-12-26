@@ -40,7 +40,10 @@ export function AvatarFrame({
           className="w-3 h-3 text-cyan-400 animate-spin"
           style={{ animationDuration: "20s" }}
         />
-        BTech in IT • MIT Muzaffarpur ​ ​ ​ ​ ​ ​ ​ ​ ​ ​ ​ ​ ​ ​ BS Data Science • IIT Madras
+        <span className="flex flex-col whitespace-nowrap">
+          <span>BTech in IT • MIT Muzaffarpur</span>
+          <span>BS Data Science • IIT Madras</span>
+        </span>
       </div>
     </motion.div>
   );

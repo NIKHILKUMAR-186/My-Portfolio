@@ -158,7 +158,7 @@ export function Hero({ introReady }: HeroProps) {
 
         <motion.a
           href="#about"
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-muted-foreground"
+          className="absolute bottom-8 left-1/2 hidden -translate-x-1/2 text-muted-foreground lg:block"
           aria-label="Scroll down"
           variants={scrollVariants}
           initial="hidden"

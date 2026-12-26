@@ -4,15 +4,14 @@
   "tagline": "Building things that matter — from circuits to code.",
   "education": "B.Tech, MIT Muzaffarpur  ·  BS Data Science, IIT Madras",
   "location": "India",
-  "bio": "I'm Nikhil Kumar, an engineering student exploring the intersection of software, data, and embedded systems. Currently pursuing B.Tech at MIT Muzaffarpur and BS in Data Science at IIT Madras, I enjoy turning ideas into real products — from IoT hardware prototypes to full-stack applications. My goal is simple: Learn deeply, build publicly, and solve meaningful problems.",
+  "bio": "I'm Nikhil Kumar, an engineering student . Currently pursuing B.Tech at MIT Muzaffarpur and BS in Data Science at IIT Madras, I enjoy turning ideas into real products — from IoT hardware prototypes to full-stack applications.",
   "interests": [
-    "IoT & Embedded",
     "AI / ML",
     "Full-stack Web",
-    "Hardware Prototyping",
-    "Open Source"
+    "Open Source",
+    "IoT & Embedded"
   ],
-  "focus": "Currently working as a Winter Intern at Vicharanashala Lab for Education Design, IIT Ropar, contributing to an open-source initiative focused on solving India-centric problems.",
+  "focus": "Focused on AI Engineering, exploring machine learning, deep learning, and generative AI while building practical applications that solve real-world problems.",
   "avatar": "/avatar2.png",
   "email": "raj.savera111@gmail.com",
   "github": "https://github.com/NIKHILKUMAR-186",
